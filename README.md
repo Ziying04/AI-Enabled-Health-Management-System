@@ -201,7 +201,7 @@ flowchart TB
 |---|---|
 | **Frontend** | React 19, Vite, Tailwind CSS, Radix UI, Axios, date-fns, Lucide icons |
 | **Backend** | Python, FastAPI, SQLAlchemy, Alembic, Pydantic, uv |
-| **AI / ML** | Ollama, Llama 3, ChromaDB (vector search / RAG), LangChain, Tesseract OCR, pdfplumber |
+| **AI / ML** | Ollama, Llama 3, ChromaDB (vector search / RAG), Tesseract OCR, pdfplumber |
 | **Data** | PostgreSQL 15 |
 | **Auth** | JWT (python-jose), bcrypt / passlib |
 | **Integrations** | Fitbit Web API (OAuth 2.0) |
