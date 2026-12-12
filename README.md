@@ -1,110 +1,166 @@
-# Health Assistant System
+# AI-Enabled Health Management System
 
-This project is a comprehensive health assistant system utilizing a modern microservice architecture, completely dockerized for easy deployment and testing.
-
-## Prerequisites
-Before running the system on a new machine, ensure you have the following installed:
-- [Git](https://git-scm.com/downloads) (for downloading the source code)
-- [Docker & Docker Compose](https://docs.docker.com/get-docker/) (for running the backend microservices and database)
-- [Node.js (v18+)](https://nodejs.org/) (for running the frontend application)
+A privacy-first personal health assistant built on a **microservice architecture** and powered by a **locally hosted LLM (Ollama + Llama 3)**. Users can upload medical records, track habits, medications and symptoms, sync wearable data, and chat with an AI assistant that understands their health context. **No health data is sent to a third-party AI provider.** All AI inference runs on your own machine.
 
 ---
 
-## 1. Downloading the Source Code
+## ✨ Key Features
 
-To get started, clone the repository to your local machine:
+- **🔒 Local LLM (Ollama)**: AI analysis and chat run on a self-hosted Llama 3 model through Ollama, so sensitive medical data stays on your infrastructure. You can run it in Docker (CPU) or natively on the host (GPU).
+- **📄 Health Record Analysis**: Upload PDFs or images. OCR (Tesseract and pdfplumber) extracts the text, ChromaDB stores it as embeddings, and the LLM produces summaries and insights (RAG).
+- **💬 AI Health Chat**: A context-aware assistant that combines your records, profile, habits and medications to answer questions.
+- **✅ Habit, Medication & Symptom Tracker**: Daily logging, reminders, adherence tracking and AI-generated smart suggestions.
+- **⌚ Wearable Integration**: Fitbit OAuth sync for steps and activity data.
+- **📊 Dashboard**: Vitals, AI insights, adherence and recent activity in one view.
+- **🔐 JWT Authentication**: Stateless auth shared across all services.
+
+---
+
+## 🏗️ Architecture
+
+```
+                ┌──────────────────────────┐
+                │  React + Vite Frontend   │  :5173
+                └────────────┬─────────────┘
+                             │ REST (JWT)
+ ┌──────────┬───────────┬────┴──────┬────────────┬────────────┐
+ │  Auth    │  Health   │ AI Agent  │  Habit     │ Wearable   │ User Profile
+ │  :8001   │  Record   │  :8002    │  Tracker   │  :8003     │  :8004
+ │          │  :8000    │           │  :8005     │            │
+ └────┬─────┴─────┬─────┴─────┬─────┴─────┬──────┴─────┬──────┘
+      │           │           │           │            │
+      └───────────┴─────┬─────┴───────────┴────────────┘
+                        │                 │
+              ┌─────────┴───────┐   ┌─────┴────────────────┐
+              │  PostgreSQL 15  │   │ Ollama (Llama 3)     │
+              │  (db per svc)   │   │ + ChromaDB vectors   │
+              └─────────────────┘   └──────────────────────┘
+```
+
+| Service | Port | Responsibility |
+|---|---|---|
+| `health-record-service` | 8000 | Upload and manage medical records |
+| `auth-service` | 8001 | Registration, login, JWT issuing |
+| `ai-agent-service` | 8002 | OCR, RAG (ChromaDB), Ollama LLM, chat |
+| `wearable-service` | 8003 | Fitbit OAuth and data sync |
+| `user-profile-service` | 8004 | User profile and AI health summaries |
+| `habit-tracker-service` | 8005 | Habits, medications, symptoms, reminders |
+| `health-postgres` | 5433 (host) | PostgreSQL. One database per service (see `init.sql`) |
+| `ollama` | 11435 (host) | Local LLM server |
+
+**Tech stack:** FastAPI · SQLAlchemy · Alembic · PostgreSQL · Ollama (Llama 3) · ChromaDB · Tesseract OCR · React 19 · Vite · Tailwind CSS · Docker Compose
+
+---
+
+## 📋 Prerequisites
+
+- [Git](https://git-scm.com/downloads)
+- [Docker & Docker Compose](https://docs.docker.com/get-docker/)
+- [Node.js v18+](https://nodejs.org/)
+- *(Optional)* [Ollama](https://ollama.com/download) installed natively, if you want GPU acceleration
+- Roughly **8 GB of free RAM** and **5 GB of disk space** for the Llama 3 model
+
+---
+
+## 🚀 Getting Started
+
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Ziying04/Personal-Health-Assistant.git
-cd Health-Assistant
+git clone https://github.com/Ziying04/AI-Enabled-Health-Management-System.git
+cd AI-Enabled-Health-Management-System
 ```
 
-*(If you received this project as a ZIP file, simply extract the ZIP and open a terminal inside the extracted `Health-Assistant` directory.)*
+### 2. Configure environment variables
 
----
+Real `.env` files are **not committed** because they contain secrets. Each service ships a `.env.example` template instead. Copy every template to `.env`:
 
-## 2. Environment Setup
-
-The project relies on environment variables (`.env` files) to configure the database and service connections. 
-
-For the final submission, the necessary `.env` files are already included in the project directory (e.g., in the root directory and under each service in `./services/`). 
-
-If you are setting this up from scratch and they are missing, make sure you create a `.env` file in the root directory with the following database credentials:
-```env
-POSTGRES_USER=healthuser
-POSTGRES_PASSWORD=healthpass
-POSTGRES_DB=healthdb
-POSTGRES_HOST=health-postgres
-POSTGRES_PORT=5432
+```bash
+cp .env.example .env
+for svc in services/*/; do cp "$svc/.env.example" "$svc/.env"; done
 ```
-And ensure each service under `./services/` has its respective `.env` file configured.
+
+Next, edit the new `.env` files:
+
+1. Set a strong `POSTGRES_PASSWORD` in the root `.env`. Use the **same password** in every service's `DATABASE_URL` / `CHAT_DB_URL`.
+2. Generate one JWT secret and paste the **same** `SECRET_KEY` into **every** service `.env`:
+   ```bash
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+3. *(Optional)* Add your Fitbit credentials to `services/wearable-service/.env`.
+
+### 3. Start the backend
+
+```bash
+docker compose up -d --build
+```
+
+### 4. Pull the local LLM (first run only)
+
+```bash
+docker exec -it ollama_service ollama pull llama3
+```
+
+The model is stored in the `ollama_data` volume, so you only download it once.
+
+### 5. Start the frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 in your browser.
 
 ---
 
-## 3. Running the Backend Services (Docker Deploy)
+## 🧠 Local LLM Configuration (Ollama)
 
-The backend consists of multiple microservices (Health Record, Auth, AI Agent, Habit Tracker, Wearable, User Profile) and a PostgreSQL database. They are all orchestrated using Docker Compose.
+The AI Agent reaches Ollama through `OLLAMA_BASE_URL` in `services/ai-agent-service/.env`.
 
-1. Open a terminal in the root directory of the project.
-2. Build and start all services in detached mode:
-   ```bash
-   docker-compose up -d --build
-   ```
-3. **Important: Initializing the AI Model**
-   On the very first boot, you must pull the AI model into the Ollama service container so the AI Agent can function properly. Run the following command:
-   ```bash
-   docker exec -it ollama_service ollama pull llama3
-   ```
-   *(Note: This might take a few minutes depending on your internet connection as it downloads the model).*
+| Mode | `OLLAMA_BASE_URL` | Notes |
+|---|---|---|
+| **Docker (default)** | `http://ollama:11434` | Works out of the box. Runs on CPU, so it is slower. |
+| **Native host (GPU)** | `http://host.docker.internal:11434` | Install Ollama on the host and run `ollama pull llama3`. Much faster on a GPU. |
 
----
+After changing the value, restart the agent:
 
-## 4. Database Seeding (Mock Data for Testing)
+```bash
+docker compose restart ai-agent-service
+```
 
-If you are grading or testing this project and want to immediately see how the dashboard looks with populated data (health records, habits, and user profile), you can run the automated seed script. 
+> **Linux users:** `host.docker.internal` is not defined by default. Add this to `ai-agent-service` in `docker-compose.yml`:
+> ```yaml
+> extra_hosts:
+>   - "host.docker.internal:host-gateway"
+> ```
+> Also start Ollama with `OLLAMA_HOST=0.0.0.0` so containers can reach it.
 
-1. Ensure the backend Docker containers are fully up and running.
-2. Open a terminal in the root directory.
-3. Run the Python seed script (requires the `requests` library: `pip install requests`):
-   ```bash
-   python seed.py
-   ```
-4. Wait for it to complete. You can now log into the frontend using the mock credentials provided by the script (`test@example.com` / `Password123!`).
+The model is currently `llama3` (the default in `app/agent.py` and `app/agent_job/handle_llm.py`). To try another model, such as `llama3.1` or `mistral`, pull it and update that default.
 
 ---
 
-## 5. Running the Frontend
+## 🔐 Security Notes
 
-The frontend is built with React and Vite. It is run locally using Node.js.
-
-1. Open a **new** terminal window.
-2. Navigate to the `frontend` directory:
-   ```bash
-   cd frontend
-   ```
-3. Install the dependencies:
-   ```bash
-   npm install
-   ```
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
-5. Open your browser and navigate to the URL provided in the terminal (usually `http://localhost:5173`) to interact with the system.
+- Never commit `.env` files. `.gitignore` already excludes them.
+- Use unique, strong values for `POSTGRES_PASSWORD` and `SECRET_KEY`.
+- This project is for educational purposes and is **not a certified medical device**. AI output is not medical advice.
 
 ---
 
-## Hardware Acceleration for AI (Optional)
+## 📁 Project Structure
 
-Running Large Language Models (LLMs) on a CPU via Docker can be slow. If you have a dedicated GPU and Ollama installed natively on your host machine, you can route the AI traffic to your host machine for maximum performance.
-
-To enable GPU-accelerated mode:
-1. Open `./services/ai-agent-service/.env` in a text editor.
-2. Set the base URL to point to your host machine:
-   ```env
-   OLLAMA_BASE_URL=http://host.docker.internal:11434
-   ```
-3. Restart the AI Agent container:
-   ```bash
-   docker-compose restart ai-agent-service
-   ```
+```
+├── docker-compose.yml
+├── init.sql              # creates one database per service
+├── .env.example          # root env template (PostgreSQL)
+├── frontend/             # React + Vite client
+└── services/
+    ├── ai-agent-service/       # Ollama LLM, OCR, ChromaDB RAG, chat
+    ├── auth-service/
+    ├── habit-tracker-service/
+    ├── health-record-service/
+    ├── user-profile-service/
+    └── wearable-service/
+```
