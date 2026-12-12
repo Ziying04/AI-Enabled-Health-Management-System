@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* System Primary Gradient & Health Shadow */
+.gradient-primary {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6) !important;
+  color: white !important;
+  border: none !important;
+  transition: all 0.2s !important;
+}
+
+.gradient-primary:hover {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed) !important;
+  transform: translateY(-1px);
+}
+
+.gradient-primary:disabled {
+  opacity: 0.5 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+}
+
+.shadow-health {
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25) !important;
+}
+
+.shadow-health:hover {
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35) !important;
+}
+
+

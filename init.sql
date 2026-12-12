@@ -1,0 +1,6 @@
+CREATE DATABASE auth_db;
+CREATE DATABASE record_db;
+CREATE DATABASE chat_db;
+CREATE DATABASE habit_db;
+CREATE DATABASE wearable_db;
+CREATE DATABASE profile_db;

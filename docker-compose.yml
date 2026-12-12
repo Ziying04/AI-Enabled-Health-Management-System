@@ -1,0 +1,137 @@
+version: "3.9"
+
+services:
+
+  # Health Record Service
+  health-record-service:
+    build: 
+      context: ./services/health-record-service
+      dockerfile: Dockerfile
+    depends_on:
+      - health-postgres
+    restart: always
+    env_file: 
+      - ./services/health-record-service/.env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./services/health-record-service:/app
+      - health_record_uploads:/app/app/uploads
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+
+  # Auth Service
+  auth-service:
+    build: 
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    depends_on:
+      - health-postgres
+    restart: always
+    env_file: 
+      - ./services/auth-service/.env
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./services/auth-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+
+    # AI Agent Service
+  ai-agent-service:
+    build: 
+      context: ./services/ai-agent-service
+      dockerfile: Dockerfile
+    depends_on:
+      - health-postgres
+      - ollama
+    restart: always
+    env_file: 
+      - ./services/ai-agent-service/.env
+    ports:
+      - "8002:8000"
+    volumes:
+      - ./services/ai-agent-service:/app
+      - health_record_uploads:/app/app/uploads
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+
+  # Habit Tracker Service
+  habit-tracker-service:
+    build: 
+      context: ./services/habit-tracker-service
+      dockerfile: Dockerfile
+    depends_on:
+      - health-postgres
+    restart: always
+    env_file: 
+      - ./services/habit-tracker-service/.env
+    ports:
+      - "8005:8000"
+    volumes:
+      - ./services/habit-tracker-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Wearable Service
+  wearable-service:
+    build: 
+      context: ./services/wearable-service
+      dockerfile: Dockerfile
+    depends_on:
+      - health-postgres
+    restart: always
+    env_file: 
+      - ./services/wearable-service/.env
+    ports:
+      - "8003:8000"
+    volumes:
+      - ./services/wearable-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+    #User Profile Service
+  user-profile-service:
+    build: 
+      context: ./services/user-profile-service
+      dockerfile: Dockerfile
+    depends_on:
+      - health-postgres
+    restart: always
+    env_file: 
+      - ./services/user-profile-service/.env
+    ports:
+      - "8004:8000"
+    volumes:
+      - ./services/user-profile-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  
+  
+  # PostgreSQL database for Health Record Service
+  health-postgres:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT}:5432"   # maps host port 5433 → container 5432
+    volumes:
+      - health_db_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+
+  # Ollama LLM Server
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama_service
+    ports:
+      - "11435:11434"
+    volumes:
+      - ollama_data:/root/.ollama # Persistent volume so models aren't wiped on restart
+
+
+volumes:
+  health_db_data:
+  health_record_uploads:
+  ollama_data:

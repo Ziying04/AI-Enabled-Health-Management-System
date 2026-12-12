@@ -1,0 +1,26 @@
+[project]
+name = "ai-agent-service"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.18.4",
+    "asyncpg>=0.30.0",
+    "bcrypt>=4.3.0",
+    "chromadb>=1.1.0",
+    "fastapi>=0.117.1",
+    "jose>=1.0.0",
+    "langchain>=0.3.27",
+    "ollama>=0.5.4",
+    "passlib[bcrypt]>=1.7.4",
+    "pdfplumber>=0.11.7",
+    "pillow>=11.3.0",
+    "psycopg2-binary>=2.9.10",
+    "pytesseract>=0.3.13",
+    "python-dotenv>=1.1.1",
+    "python-jose[cryptography]>=3.5.0",
+    "python-multipart>=0.0.20",
+    "sqlalchemy>=2.0.43",
+    "uvicorn[standard]>=0.37.0",
+]
